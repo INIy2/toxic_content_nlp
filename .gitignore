@@ -5,3 +5,4 @@ venv/
 *.wav
 *.ogg
 /models/
+.env

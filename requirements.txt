@@ -19,3 +19,9 @@ transformers==5.19.0
 jiwer==4.0.0
 navec==0.10.0
 num2words==0.5.14
+aiogram==3.34.0
+aiohttp==3.14.4
+fastapi==0.165.0
+python-dotenv==1.2.4
+python-multipart==0.0.34
+uvicorn==0.55.0
