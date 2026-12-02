@@ -1,0 +1,11 @@
+{
+  "temperature": 1.95,
+  "target_share_val": 0.05,
+  "threshold": 0.9274,
+  "test": {
+    "threshold": 0.93,
+    "doubtful_share": 0.0477,
+    "macro_f1_confident": 0.9609,
+    "errors_caught": 0.5803
+  }
+}

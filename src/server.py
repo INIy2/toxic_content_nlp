@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from src.asr.whisper import Transcriber, load_audio
 from src.config import LABEL2ID, LABEL_NAMES_RU
-from src.predict import ToxicityClassifier
+from src.predict import CLASSIFIERS
 
 models = {}
 lock = asyncio.Lock()
@@ -21,7 +21,7 @@ lock = asyncio.Lock()
 async def lifespan(app):
     print("загрузка моделей...")
     models["asr"] = Transcriber()
-    models["clf"] = ToxicityClassifier()
+    models["clf"] = CLASSIFIERS[os.getenv("CLASSIFIER", "rubert_base")]()
     print("сервер готов")
     yield
     models.clear()

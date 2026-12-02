@@ -55,6 +55,28 @@ class ToxicityClassifier:
         return results
 
 
+class BertClassifier(ToxicityClassifier):
+    def __init__(self, name="rubert_base", max_len=128):
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer
+        calib = json.loads((METRICS / f"{name}_doubtful.json").read_text(encoding="utf-8"))
+        self.threshold = calib["threshold"]
+        self.temperature = calib["temperature"]
+        self.max_len = max_len
+        self.tokenizer = AutoTokenizer.from_pretrained(MODELS / name)
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.model = AutoModelForSequenceClassification.from_pretrained(MODELS / name).to(device).eval()
+
+    @torch.no_grad()
+    def predict_proba(self, texts):
+        clean = [normalize(t) for t in texts]
+        enc = self.tokenizer(clean, truncation=True, max_length=self.max_len, padding=True, return_tensors="pt")
+        enc = {k: v.to(self.model.device) for k, v in enc.items()}
+        return torch.softmax(self.model(**enc).logits.float() / self.temperature, 1).cpu().numpy()
+
+
+CLASSIFIERS = {"rubert_base": BertClassifier, "ensemble": ToxicityClassifier}
+
+
 def describe(title, text, result):
     verdict = "сомнительно" if result["doubtful"] else LABEL_NAMES_RU[result["label"]]
     probs = ", ".join(f"{LABEL_NAMES_RU[l]} {p:.0%}" for l, p in result["probs"].items())
@@ -70,10 +92,11 @@ def main():
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
     parser = argparse.ArgumentParser()
     parser.add_argument("inputs", nargs="*", help="фразы или пути к аудиофайлам")
+    parser.add_argument("--model", choices=list(CLASSIFIERS), default="rubert_base")
     args = parser.parse_args()
 
     print("загрузка моделей...")
-    classifier = ToxicityClassifier()
+    classifier = CLASSIFIERS[args.model]()
     transcriber = None
 
     def handle(item):
