@@ -12,7 +12,7 @@
 
 ## Видео
 
-Здесь будет ссылка на видео с работой бота.
+[demo_bot.webm](https://github.com/user-attachments/assets/aa9c64b2-99a1-40b2-b91c-c2608b8b91da)
 
 ## Часть 1. Работа с текстом
 
