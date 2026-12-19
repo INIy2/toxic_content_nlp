@@ -1,0 +1,8 @@
+*
+!src/
+!src/*.py
+!src/data/
+!src/data/*.py
+!deploy/
+!deploy/cpu.py
+**/__pycache__/

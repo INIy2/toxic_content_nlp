@@ -1,0 +1,39 @@
+x-common: &common
+  image: toxic-voice:cpu
+  restart: unless-stopped
+  read_only: true
+  tmpfs: ["/tmp:size=32m"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    options: {max-size: "5m", max-file: "2"}
+services:
+  server:
+    <<: *common
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    command: python -m src.server
+    environment:
+      SERVER_HOST: 0.0.0.0
+      VOICE_CPU: "1"
+    volumes:
+      - ./weights:/weights:ro
+      - ./whisper:/whisper:ro
+    mem_limit: 1250m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)"]
+      interval: 30s
+      start_period: 90s
+      timeout: 6s
+  bot:
+    <<: *common
+    command: python -m src.bot
+    depends_on:
+      server:
+        condition: service_healthy
+    environment:
+      SERVER_URL: http://server:8000
+      DEMO_LIMITS: "1"
+    env_file: bot.env
+    mem_limit: 200m

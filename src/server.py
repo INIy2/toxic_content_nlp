@@ -9,9 +9,13 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
-from src.asr.whisper import Transcriber, load_audio
 from src.config import LABEL2ID, LABEL_NAMES_RU
-from src.predict import CLASSIFIERS
+
+if os.getenv("VOICE_CPU") == "1":
+    from deploy.cpu import CLASSIFIERS, Transcriber, load_audio
+else:
+    from src.asr.whisper import Transcriber, load_audio
+    from src.predict import CLASSIFIERS
 
 models = {}
 lock = asyncio.Lock()

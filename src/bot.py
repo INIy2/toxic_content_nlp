@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 SERVER_URL = os.getenv("SERVER_URL", "http://127.0.0.1:8000")
+DEMO = os.getenv("DEMO_LIMITS") == "1"
 
 MARKS = {
     0: "🟢 0, нейтральное",
@@ -33,7 +34,7 @@ def render(result):
     probs = result["probs"]
     lines = [
         MARKS[result["label"]],
-        f"<i>{html.escape(result['text'])}</i>",
+        f"<i>{html.escape(result['text'][:1700])}</i>",
         f"🟢 {probs['neutral']:.0%}   🟠 {probs['insult']:.0%}   🔴 {probs['toxic']:.0%}",
     ]
     if result["doubtful"]:
@@ -53,12 +54,15 @@ async def ask_server(path, **kwargs):
 @dp.message(F.voice | F.audio | F.video_note | F.document)
 async def on_audio(message: Message, bot: Bot):
     media = message.voice or message.audio or message.video_note or message.document
+    if DEMO and (not message.voice or media.duration > 30 or (media.file_size or 0) > 2_000_000):
+        await message.answer("Запиши гс до 30 секунд и до 2 МБ")
+        return
     status = await message.answer("Слушаю...")
-    buf = io.BytesIO()
-    await bot.download(media, destination=buf)
-    form = aiohttp.FormData()
-    form.add_field("file", buf.getvalue(), filename=getattr(media, "file_name", None) or "voice.ogg")
     try:
+        buf = io.BytesIO()
+        await bot.download(media, destination=buf)
+        form = aiohttp.FormData()
+        form.add_field("file", buf.getvalue(), filename=getattr(media, "file_name", None) or "voice.ogg")
         result = await ask_server("/predict/audio", data=form)
         await status.edit_text(render(result))
     except Exception:
@@ -76,7 +80,7 @@ async def on_text(message: Message):
 
 async def main():
     bot = Bot(os.environ["BOT_TOKEN"], default=DefaultBotProperties(parse_mode="HTML"))
-    await dp.start_polling(bot)
+    await dp.start_polling(bot, tasks_concurrency_limit=5 if DEMO else None)
 
 
 if __name__ == "__main__":
